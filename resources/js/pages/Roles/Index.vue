@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import Datatable from '@/components/ui/Datatable.vue';
 import { useAuth } from '@/composables/useAuth';
 import AppLayout from '@/layouts/AppLayout.vue';
 import roleRoutes, { create, destroy, edit, index, show } from '@/routes/roles';
@@ -6,8 +7,15 @@ import { BreadcrumbItem } from '@/types';
 import { Link, router } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import { ref } from 'vue';
-type IndexFilters = { search?: string };
 
+type IndexFilters = { search?: string };
+interface Role {
+    id: number;
+    name: string;
+    guard_name: string;
+    created_at: string;
+    updated_at: string;
+}
 const props = defineProps<{
     roles: any;
     filters?: IndexFilters;
@@ -60,13 +68,84 @@ const breadcrumbs: BreadcrumbItem[] = [
         href: index().url,
     },
 ];
+const columns = [
+    {
+        field: 'name',
+        header: 'Name',
+        sortable: true,
+        style: 'min-width: 14rem',
+    },
+    {
+        field: 'guard_name',
+        header: 'Guard',
+        sortable: true,
+        style: 'min-width: 16rem',
+    },
+    // {
+    //     header: 'Permissions',
+    //     style: 'min-width: 12rem',
+    //     bodySlot: 'permissions',
+    // },
+    {
+        field: 'created_at',
+        header: 'Joined',
+        style: 'min-width: 10rem',
+        sortable: true,
+    },
+];
+
+const actions = [
+    {
+        icon: 'pi pi-pencil',
+        onClick: (role: Role) => router.push(edit(Number(role.id))),
+        show: authUser.hasPermission('edit_roles'),
+    },
+    {
+        icon: 'pi pi-trash',
+        severity: 'danger' as const,
+        onClick: (role: Role) => confirmDeleteRole(role),
+        show: authUser.hasPermission('delete_roles'),
+    },
+];
+const handleSearch = (query: string) => {
+    router.get(
+        index(),
+        {
+            page: 1,
+            rows: 10,
+            search: query,
+        },
+        {
+            preserveState: true,
+            preserveScroll: true,
+        },
+    );
+};
+
+const handlePage = (event: any) => {
+    router.get(
+        index(),
+        {
+            page: event.page + 1,
+            rows: event.rows,
+            search: props.filters?.search || '',
+        },
+        {
+            preserveState: true,
+            preserveScroll: true,
+        },
+    );
+};
+const confirmDeleteRole = (role_id: Role) => {
+    role_id.value = role_id;
+};
 </script>
 
 <template>
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="flex items-center justify-between">
             <Button
-                v-if="authUser.hasAnyPermission(['create roles'])"
+                v-if="authUser.hasAnyPermission(['create_roles'])"
                 label="Add"
                 icon="pi pi-check"
                 size="small"
@@ -126,6 +205,76 @@ const breadcrumbs: BreadcrumbItem[] = [
                         </div>
 
                         <!-- Roles Table -->
+                        <Datatable
+                            :data="roles.data"
+                            :columns="columns"
+                            :totalRecords="roles.total || 0"
+                            :actions="actions"
+                            dataKey="id"
+                            avatarField="name"
+                            :searchable="true"
+                            :selectable="authUser.hasPermission('delete_roles')"
+                            :showExport="authUser.hasPermission('export_roles')"
+                            :showCreate="authUser.hasPermission('create_roles')"
+                            :showDelete="authUser.hasPermission('delete_roles')"
+                            :lazy="true"
+                            :currentSearch="filters?.search || ''"
+                            @create="openNew"
+                            @delete="confirmDeleteSelected"
+                            @search="handleSearch"
+                            @page="handlePage"
+                        >
+                            <!-- Status Column -->
+                            <template #permissions="{ data }">
+                                <Tag
+                                    :value="
+                                        getVerificationStatus(
+                                            data.email_verified_at,
+                                        )
+                                    "
+                                    :severity="
+                                        getVerificationSeverity(
+                                            data.email_verified_at,
+                                        )
+                                    "
+                                />
+                            </template>
+                        </Datatable>
+                        <Dialog
+                            v-model:visible="deleteRoleDialog"
+                            :style="{ width: '450px' }"
+                            header="Confirm"
+                            :modal="true"
+                        >
+                            <div class="flex items-center gap-4">
+                                <i
+                                    class="pi pi-exclamation-triangle !text-3xl"
+                                />
+                                <span v-if="user">
+                                    Are you sure you want to delete
+                                    <b>{{ user.name }}</b
+                                    >?
+                                </span>
+                            </div>
+                            <template #footer>
+                                <Button
+                                    label="No"
+                                    icon="pi pi-times"
+                                    text
+                                    @click="deleteRoleDialog = false"
+                                    severity="secondary"
+                                />
+                                <Button
+                                    label="Yes"
+                                    icon="pi pi-check"
+                                    @click="
+                                        router.delete(destroy(Number(user.id)))
+                                    "
+                                    severity="danger"
+                                />
+                            </template>
+                        </Dialog>
+                        
                         <div
                             class="overflow-hidden rounded-lg border border-gray-200"
                         >
@@ -227,7 +376,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                                                     <Link
                                                         v-if="
                                                             authUser.hasAnyPermission(
-                                                                ['edit roles'],
+                                                                ['edit_roles'],
                                                             )
                                                         "
                                                         :href="
@@ -243,7 +392,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                                                         v-if="
                                                             authUser.hasAnyPermission(
                                                                 [
-                                                                    'delete roles',
+                                                                    'delete_roles',
                                                                 ],
                                                             )
                                                         "

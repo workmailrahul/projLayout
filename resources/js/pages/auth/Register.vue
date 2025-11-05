@@ -53,20 +53,6 @@ import { LoaderCircle } from 'lucide-vue-next';
                     />
                     <InputError :message="errors.email" />
                 </div>
-                 <div class="grid gap-2">
-                    <Label for="email">Role</Label>
-                    <Input
-                        id="role"
-                        type="tex"
-                        required
-                        :tabindex="2"
-                        autocomplete="email"
-                        name="email"
-                        placeholder="email@example.com"
-                    />
-                    <InputError :message="errors.email" />
-                </div>
-
                 <div class="grid gap-2">
                     <Label for="password">Password</Label>
                     <Input

@@ -20,36 +20,34 @@ class PermissionSeeder extends Seeder
         // Create permissions
         $permissions = [
             // User management
-            'view users',
-            'create users',
-            'edit users',
-            'delete users',
+            'view_users',
+            'create_users',
+            'edit_users',
+            'delete_users',
+            'export_users',
 
             // Role management
-            'view roles',
-            'create roles',
-            'edit roles',
-            'delete roles',
+            'view_roles',
+            'create_roles',
+            'edit_roles',
+            'delete_roles',
 
             // Permission management
-            'view permissions',
-            'create permissions',
-            'edit permissions',
-            'delete permissions',
+            'view_permissions',
+            'create_permissions',
+            'edit_permissions',
+            'delete_permissions',
 
             // Dashboard
-            'view dashboard',
+            'view_dashboard',
 
             // Settings
-            'view settings',
-            'edit settings',
+            'view_settings',
+            'edit _settings',
         ];
 
         foreach ($permissions as $permission) {
             Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
-
-        $role = Role::firstOrCreate(['name' => 'SuperAdmin', 'guard_name' => 'web']);
-        $role->givePermissionTo(Permission::all());
     }
 }

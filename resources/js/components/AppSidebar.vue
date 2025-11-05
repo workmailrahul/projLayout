@@ -10,25 +10,37 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useAuth } from '@/composables/useAuth';
 import { dashboard } from '@/routes';
-import { index } from '@/routes/roles';
+import roles from '@/routes/roles';
+import users from '@/routes/users';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { LayoutGrid, Users } from 'lucide-vue-next';
+import { LayoutGrid, Settings, User2 } from 'lucide-vue-next';
 import AppLogo from './AppLogo.vue';
-
+const authUser = useAuth();
 const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+        permission: authUser.hasAnyPermission(['view_dashboard']),
     },
+
     {
         title: 'Roles',
-        href: index(),
-        icon: Users,
+        href: roles.index(),
+        icon: Settings,
+        permission: authUser.hasAnyPermission(['view_roles', 'create_roles']),
+    },
+    {
+        title: 'Users',
+        href: users.index(),
+        icon: User2,
+        permission: authUser.hasAnyPermission(['view_users', 'create_users']),
     },
 ];
+console.log(mainNavItems);
 </script>
 
 <template>

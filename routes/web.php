@@ -17,5 +17,7 @@ Route::get('dashboard', function () {
 // Role management routes
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('roles', App\Http\Controllers\RoleController::class);
+    Route::resource('users', App\Http\Controllers\UserController::class);
+    Route::post('users/bulk-delete', [App\Http\Controllers\UserController::class, 'bulkDelete'])->name('users.bulk-delete');
 });
 require __DIR__ . '/settings.php';

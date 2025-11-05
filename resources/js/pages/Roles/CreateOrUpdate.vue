@@ -31,12 +31,56 @@ const processingText = computed(() =>
     isEditing.value ? 'Updating...' : 'Creating...',
 );
 
+// Group permissions by module
+const groupedPermissions = computed(() => {
+    const groups: Record<string, Permission[]> = {};
+
+    // Flatten all permissions from the permissions object
+    const allPermissions = Object.values(props.permissions).flat();
+
+    allPermissions.forEach((permission) => {
+        // Extract module name from permission name
+        // Examples: create_users -> users, view_roles -> roles, import_users -> users
+        const parts = permission.name.split('_');
+
+        // The module is typically the last part (users, roles, etc.)
+        const moduleName = parts[parts.length - 1];
+
+        if (!groups[moduleName]) {
+            groups[moduleName] = [];
+        }
+
+        groups[moduleName].push(permission);
+    });
+
+    // Sort groups alphabetically
+    return Object.keys(groups)
+        .sort()
+        .reduce(
+            (acc, key) => {
+                acc[key] = groups[key].sort((a, b) =>
+                    a.name.localeCompare(b.name),
+                );
+                return acc;
+            },
+            {} as Record<string, Permission[]>,
+        );
+});
+
+// Helper function to get action from permission name
+const getPermissionAction = (permissionName: string) => {
+    const parts = permissionName.split('_');
+    // Return everything except the last part (which is the module)
+    return parts.slice(0, -1).join('_');
+};
+
 const formBinding = computed(() => {
     if (isEditing.value) {
         return update.form(props.role!.id);
     }
     return store.form();
 });
+
 const breadcrumbs: BreadcrumbItem[] = [
     {
         title: 'Roles',
@@ -83,19 +127,17 @@ const breadcrumbs: BreadcrumbItem[] = [
                                     <div class="space-y-4">
                                         <div
                                             v-for="(
-                                                permissionGroup, groupName
-                                            ) in permissions"
-                                            :key="groupName"
-                                            class="flex flex-wrap items-start gap-3 border-b border-gray-200 pb-4 last:border-b-0"
+                                                permissionGroup, moduleName
+                                            ) in groupedPermissions"
+                                            :key="moduleName"
+                                            class="rounded-lg border border-gray-200 bg-gray-50 p-4"
                                         >
                                             <h3
-                                                class="min-w-[100px] pt-1.5 text-base font-semibold text-gray-900 capitalize"
+                                                class="mb-3 text-base font-semibold text-gray-900 capitalize"
                                             >
-                                                {{ groupName }}:
+                                                {{ moduleName }}
                                             </h3>
-                                            <div
-                                                class="flex flex-1 flex-wrap gap-2"
-                                            >
+                                            <div class="flex flex-wrap gap-2">
                                                 <label
                                                     v-for="permission in permissionGroup"
                                                     :key="permission.id"
@@ -128,8 +170,14 @@ const breadcrumbs: BreadcrumbItem[] = [
                                                         name="permissions[]"
                                                         class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                                     />
-                                                    <span class="font-medium">
-                                                        {{ permission.name }}
+                                                    <span
+                                                        class="font-medium capitalize"
+                                                    >
+                                                        {{
+                                                            getPermissionAction(
+                                                                permission.name,
+                                                            )
+                                                        }}
                                                     </span>
                                                 </label>
                                             </div>
@@ -137,6 +185,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                                     </div>
                                     <InputError :message="errors.permissions" />
                                 </div>
+
                                 <!-- Submit Button -->
                                 <div class="flex justify-end space-x-3">
                                     <Button
