@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -45,23 +46,26 @@ class HandleInertiaRequests extends Middleware
 
             'name' => config('app.name'),
 
-            'quote' => [
-                'message' => trim($message),
-                'author'  => trim($author),
-            ],
-
             'auth' => [
-                'user' => $user ? [
-                    'id'          => $user->id,
-                    'name'        => $user->name,
-                    'email'       => $user->email,
-                    'roles'       => $user->getRoleNames(),
-                    'permissions' => $user->getAllPermissions()->pluck('name'),
-                ] : null,
+                'user' => $user ? $this->cachedUserMeta($user) : null,
             ],
 
             'sidebarOpen' => ! $request->hasCookie('sidebar_state')
                 || $request->cookie('sidebar_state') === 'true',
         ];
+    }
+    protected function cachedUserMeta($user)
+    {
+        return Cache::tags(["user_meta_{$user->id}"])
+            ->remember("user_{$user->id}_meta", now()->addHours(6), function () use ($user) {
+                return [
+                    'id'          => $user->id,
+                    'name'        => $user->name,
+                    'email'       => $user->email,
+                    'roles'       => $user->getRoleNames(),
+                    'permissions' => $user->getAllPermissions()->pluck('name'),
+                ];
+            });
+
     }
 }

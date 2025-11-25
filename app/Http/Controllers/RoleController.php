@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\Role\StoreRoleRequest;
 use App\Http\Requests\Role\UpdateRoleRequest;
+use App\Http\Resources\RoleListResource;
 use App\Models\Role;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -29,16 +30,24 @@ class RoleController extends Controller implements HasMiddleware
      */
     public function index(Request $request)
     {
-        $roles = Role::with('permissions')
-            ->when($request->search, function ($query, $search) {
-                $query->where('name', 'like', "%{$search}%");
-            })
-            ->paginate(10)
-            ->withQueryString();
-
+        $perPage = $request->input('rows', 10);
+        $page = $request->input('page', 1);
+        $search = $request->input('search', '');
+        $query = Role::with('permissions');
+        if (!empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'LIKE', "%{$search}%");
+            });
+        }
+        $roles = $query->paginate($perPage, ['*'], 'page', $page);
         return Inertia::render('Roles/Index', [
-            'roles' => $roles,
-            'filters' => $request->only(['search']),
+            'roles' => [
+                'data' => RoleListResource::collection($roles->items())->toArray($request),
+                'total' => $roles->total(),
+            ],
+            'filters' => [
+                'search' => $search,
+            ],
         ]);
     }
 

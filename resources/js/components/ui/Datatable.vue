@@ -105,9 +105,9 @@ const handleCreate = () => {
     emit('create');
 };
 
-// const handleDelete = () => {
-//     emit('delete', selectedRows.value);
-// };
+const handleDelete = () => {
+    emit('delete', selectedRows.value);
+};
 
 defineExpose({
     exportCSV,
