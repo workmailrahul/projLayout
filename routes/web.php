@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
@@ -11,7 +12,13 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('dashboard', function () {
-    return Inertia::render('Dashboard');
+    Auth::user()->hasPermissionTo('view_dashboard');
+    $data = [];
+    $usersQuery = \App\Models\User::query();
+    $data['usersCount'] = $usersQuery->count();
+    $data['activeUsers'] =$usersQuery->whereNotNull('email_verified_at')->count();
+    $data['rolesCount'] = \App\Models\Role::count();
+    return Inertia::render('Dashboard', $data);
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 // Role management routes

@@ -56,8 +56,11 @@ class HandleInertiaRequests extends Middleware
     }
     protected function cachedUserMeta($user)
     {
+        // Create a cache key that includes permission count for auto-invalidation
+        $permissionCount = $user->permissions()->count() + $user->roles()->withCount('permissions')->get()->sum('permissions_count');
+
         return Cache::tags(["user_meta_{$user->id}"])
-            ->remember("user_{$user->id}_meta", now()->addHours(6), function () use ($user) {
+            ->remember("user_{$user->id}_meta_{$permissionCount}", now()->addHours(6), function () use ($user) {
                 return [
                     'id'          => $user->id,
                     'name'        => $user->name,
@@ -66,6 +69,5 @@ class HandleInertiaRequests extends Middleware
                     'permissions' => $user->getAllPermissions()->pluck('name'),
                 ];
             });
-
     }
 }

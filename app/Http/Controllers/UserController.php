@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
@@ -34,29 +35,38 @@ class UserController extends Controller implements HasMiddleware
         $page = $request->input('page', 1);
         $search = $request->input('search', '');
 
-        $query = User::with('roles');
+        // Create a unique cache key based on query parameters
+        $cacheKey = "users_list_page_{$page}_rows_{$perPage}_search_" . md5($search);
 
-        if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'LIKE', "%{$search}%")
-                    ->orWhere('email', 'LIKE', "%{$search}%");
-            });
-        }
+        $users = Cache::tags(['users_list'])->remember($cacheKey, now()->addMinutes(10), function () use ($perPage, $page, $search) {
+            $query = User::with('roles');
 
-        $users = $query->paginate($perPage, ['*'], 'page', $page);
+            if (!empty($search)) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'LIKE', "%{$search}%")
+                        ->orWhere('email', 'LIKE', "%{$search}%");
+                });
+            }
+
+            return $query->paginate($perPage, ['*'], 'page', $page);
+        });
+
+        // Cache roles separately as they don't change often
+        $roles = Cache::tags(['roles'])->remember('roles_list', now()->addHours(1), function () {
+            return Role::select('name', 'id')->get();
+        });
 
         return Inertia::render('Users/Index', [
             'users' => [
                 'data' => UserResource::collection($users->items())->toArray($request),
                 'total' => $users->total(),
             ],
-            'roles' => Role::select('name', 'id')->get(),
+            'roles' => $roles,
             'filters' => [
                 'search' => $search,
             ],
         ]);
     }
-
     /**
      * Show the form for creating a new resource.
      */

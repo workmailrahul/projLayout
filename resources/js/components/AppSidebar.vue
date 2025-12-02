@@ -40,7 +40,6 @@ const mainNavItems: NavItem[] = [
         permission: authUser.hasAnyPermission(['view_users', 'create_users']),
     },
 ];
-console.log(mainNavItems);
 </script>
 
 <template>

@@ -25,7 +25,6 @@ interface AuthProps extends AppPageProps {
 export function useAuth() {
     const page = usePage<AuthProps>();
     const user = computed(() => page.props.auth?.user);
-    console.log(user.value);
 
     const permissions = computed(() => user.value?.permissions || []);
 
